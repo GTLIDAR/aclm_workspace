@@ -1,0 +1,21 @@
+# Headless ACLM benchmark layered on the upstream image (CPU only, no RViz, no gnome-terminal).
+#
+# Base = upstream prebuilt image pengyuanshu/aclm:noetic-v1 (its /workspace/src/ocs2_multi_robot and
+# ocs2_quadruped are byte-identical to this checkout, commit c464cf9), or an image built from the
+# upstream ./Dockerfile (needs `git submodule update --init --recursive` first):
+#   docker build -t osrr/gtlidar__aclm_workspace:upstream --build-arg CATKIN_JOBS=3 .
+#
+# Build + run (6 scenarios: 2/3/4 robots x centralized/ADMM, flat terrain, ~10-20 min on 3 cores):
+#   docker pull pengyuanshu/aclm:noetic-v1
+#   docker build -f docker/Dockerfile.demo -t osrr/gtlidar__aclm_workspace:demo .
+#   docker run --rm --cpus=3 --name osrr_aclm -e ROS_DOMAIN_ID=282 osrr/gtlidar__aclm_workspace:demo
+# Subset / longer run:  -e ROBOTS="two" -e MODES="admm" -e SIM_AFTER_GOAL=10
+# Keep outputs (launch logs, ADMM residual history, summary.json): -v /some/dir:/tmp/aclm_out (dir writable by uid 1000)
+# Use the upstream-built image instead: --build-arg BASE=osrr/gtlidar__aclm_workspace:upstream
+# Prints a per-scenario table and "[demo] RESULT: PASS|FAIL".
+ARG BASE=pengyuanshu/aclm:noetic-v1
+FROM ${BASE}
+COPY --chown=1000:1000 docker/demo/ /workspace/demo/
+ENV ROS_PORT=11582
+ENTRYPOINT ["/usr/local/bin/ocs2-entrypoint"]
+CMD ["bash", "/workspace/demo/run_demo.bash"]
